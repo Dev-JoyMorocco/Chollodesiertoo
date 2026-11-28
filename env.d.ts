@@ -19,7 +19,7 @@ declare global {
 
   interface Env extends HydrogenEnv {
     // (PUBLIC_STOREFRONT_ID and PUBLIC_CHECKOUT_DOMAIN are already on HydrogenEnv)
-    /** Admin API token (custom app, write_metaobjects) — the contact form saves messages with it. */
+    /** Admin API token (custom app, read_customers + write_customers) — the contact form saves messages on customers with it. */
     SHOPIFY_ADMIN_ACCESS_TOKEN?: string;
   }
 }

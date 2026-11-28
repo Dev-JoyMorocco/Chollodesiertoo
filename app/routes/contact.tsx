@@ -1,3 +1,4 @@
+import {FIELD_CLASS} from '~/lib/form-styles';
 import {data, useFetcher, useLoaderData} from 'react-router';
 import type {ActionFunctionArgs, LoaderFunctionArgs, MetaFunction} from 'react-router';
 import {SiteNavbar} from '~/components/SiteNavbar';
@@ -51,18 +52,95 @@ export async function loader({context}: LoaderFunctionArgs) {
 }
 
 // ── Contact form ─────────────────────────────────────────────────────────────
-// Each message is saved in Shopify as a `contact_message` metaobject entry
-// (Admin › Content › Metaobjects › Contact Message), through the Admin API, so
-// messages stay in Shopify with no third-party service.
+// Each message is saved on a Shopify customer (Admin › Customers), through the
+// Admin API, so messages stay in Shopify with no third-party service:
+//   - the message goes at the top of the customer's note, with the date
+//   - the customer gets the tag `contact-form` (filter Customers by it, or let
+//     Shopify Flow email you on "Customer tags added")
+// A returning email reuses its customer instead of creating a second one. No
+// marketing consent is set: sending a message is not a newsletter sign-up.
 
-const CONTACT_MESSAGE_CREATE = `
-  mutation ContactMessageCreate($metaobject: MetaobjectCreateInput!) {
-    metaobjectCreate(metaobject: $metaobject) {
-      metaobject { id }
+const CONTACT_TAG = 'contact-form';
+/** Shopify's limit on a customer note; the oldest messages are cut first. */
+const MAX_NOTE = 5000;
+
+const CUSTOMER_FIND = `
+  query ContactCustomerFind($query: String!) {
+    customers(first: 1, query: $query) {
+      nodes { id note }
+    }
+  }
+`;
+
+const CUSTOMER_CREATE = `
+  mutation ContactCustomerCreate($input: CustomerInput!) {
+    customerCreate(input: $input) {
+      customer { id }
       userErrors { field message }
     }
   }
 `;
+
+const CUSTOMER_UPDATE = `
+  mutation ContactCustomerUpdate($input: CustomerInput!) {
+    customerUpdate(input: $input) {
+      customer { id }
+      userErrors { field message }
+    }
+  }
+`;
+
+const CUSTOMER_TAG = `
+  mutation ContactCustomerTag($id: ID!, $tags: [String!]!) {
+    tagsAdd(id: $id, tags: $tags) {
+      userErrors { field message }
+    }
+  }
+`;
+
+type UserErrors = {userErrors: Array<{field?: string[] | null; message: string}>};
+
+/** Saves the message on the customer with this email, creating one if needed. */
+async function saveContactMessage(
+  env: Parameters<typeof adminQuery>[0],
+  {name, email, message}: {name: string; email: string; message: string},
+) {
+  const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  const entry = `[${stamp} UTC] Contact form — ${name}\n${message}`;
+
+  const found = await adminQuery<{customers: {nodes: Array<{id: string; note: string | null}>}}>(
+    env,
+    CUSTOMER_FIND,
+    {query: `email:"${email}"`},
+  );
+  const existing = found.customers.nodes[0];
+
+  if (existing) {
+    const note = [entry, existing.note ?? ''].filter(Boolean).join('\n\n').slice(0, MAX_NOTE);
+    const updated = await adminQuery<{customerUpdate: UserErrors}>(env, CUSTOMER_UPDATE, {
+      input: {id: existing.id, note},
+    });
+    if (updated.customerUpdate.userErrors.length) throw new Error(JSON.stringify(updated.customerUpdate.userErrors));
+    const tagged = await adminQuery<{tagsAdd: UserErrors}>(env, CUSTOMER_TAG, {
+      id: existing.id,
+      tags: [CONTACT_TAG],
+    });
+    if (tagged.tagsAdd.userErrors.length) throw new Error(JSON.stringify(tagged.tagsAdd.userErrors));
+    return;
+  }
+
+  const [firstName, ...rest] = name.split(/\s+/);
+  const created = await adminQuery<{customerCreate: UserErrors}>(env, CUSTOMER_CREATE, {
+    input: {
+      email,
+      firstName,
+      lastName: rest.join(' ') || undefined,
+      note: entry.slice(0, MAX_NOTE),
+      tags: [CONTACT_TAG],
+    },
+  });
+  if (created.customerCreate.userErrors.length) throw new Error(JSON.stringify(created.customerCreate.userErrors));
+}
 
 type ContactField = 'name' | 'email' | 'message';
 type ContactResult = {
@@ -73,7 +151,7 @@ type ContactResult = {
   failed?: boolean;
 };
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@"\\]+@[^\s@"\\]+\.[^\s@"\\]+$/;
 
 export async function action({request, context}: ActionFunctionArgs) {
   const form = await request.formData();
@@ -96,23 +174,7 @@ export async function action({request, context}: ActionFunctionArgs) {
   }
 
   try {
-    const result = await adminQuery<{
-      metaobjectCreate: {userErrors: Array<{message: string}>};
-    }>(context.env, CONTACT_MESSAGE_CREATE, {
-      metaobject: {
-        type: 'contact_message',
-        fields: [
-          {key: 'name', value: name},
-          {key: 'email', value: email},
-          {key: 'message', value: message},
-          {key: 'submitted_at', value: new Date().toISOString()},
-        ],
-      },
-    });
-    if (result.metaobjectCreate.userErrors.length) {
-      console.error('Contact message rejected:', result.metaobjectCreate.userErrors);
-      return data<ContactResult>({failed: true}, {status: 500});
-    }
+    await saveContactMessage(context.env, {name, email, message});
   } catch (error) {
     console.error('Contact message failed:', error);
     return data<ContactResult>({failed: true}, {status: 500});
@@ -250,10 +312,6 @@ export default function ContactPage() {
 
 // ── Sub-components (mirrors the icon set used across the site) ───────────────
 
-const FIELD_CLASS =
-  'rounded-xl border border-dark/15 bg-white px-4 py-3 text-base text-dark outline-none ' +
-  'focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 ' +
-  'aria-invalid:border-error';
 
 /** Posts to this route's action; the message is saved in Shopify Admin. */
 function ContactForm({

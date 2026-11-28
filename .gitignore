@@ -24,3 +24,6 @@ npm-debug.log*
 
 # Oxygen deploy output — contains a short-lived auth-bypass token
 h2_deploy_log.json
+
+# Metaobject backups (scripts/backup-metaobjects.mjs) — store content, not code
+backups/

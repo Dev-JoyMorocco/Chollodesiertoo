@@ -1,9 +1,9 @@
-// Used by the contact form (app/routes/contact.tsx) to save messages as
-// `contact_message` metaobject entries. Content reads go through
+// Used by the contact form (app/routes/contact.tsx) to save messages on Shopify
+// customers (note + `contact-form` tag). Content reads go through
 // context.storefront.query() instead; see app/lib/admin-queries.ts.
 //
 // Needs SHOPIFY_ADMIN_ACCESS_TOKEN in the store's Oxygen environment variables,
-// from a custom app with the write_metaobjects scope.
+// from a custom app with the read_customers and write_customers scopes.
 //
 // Historical note — Admin API content reads, only because the Storefront API is
 // unavailable on this dev store (no active paid plan, PUBLIC_STOREFRONT_API_TOKEN

@@ -360,6 +360,7 @@ a { text-decoration: none; }
 [data-step="3"] .day-ping { animation-delay: 1s; }
 [data-step="4"] .day-ping { animation-delay: 1.5s; }
 [data-step="5"] .day-ping { animation-delay: 2s; }
+[data-step="6"] .day-ping { animation-delay: 2.5s; }
 
 /* ─── Image carousel ─── */
 .carousel-wrap { --dp: 0; }

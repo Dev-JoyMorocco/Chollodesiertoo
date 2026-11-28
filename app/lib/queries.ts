@@ -370,6 +370,8 @@ export function mapToCampTiers(data: unknown) {
       const fields: MetaField[] = node.fields;
       const img = fImg(fields, 'image');
       return {
+        /** Entry handle ("comfort") — matches the Camp Tier option of the tour variants. */
+        id: node.handle as string,
         name: f(fields, 'name'),
         image: img?.url ?? '',
         imageAlt: img?.altText ?? '',

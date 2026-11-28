@@ -1,3 +1,4 @@
+import {contentVars, fillContentVars} from '~/lib/content-vars';
 import {metaT, useT} from '~/lib/ui-strings';
 import {useLoaderData} from 'react-router';
 import type {LoaderFunctionArgs, MetaFunction} from 'react-router';
@@ -39,15 +40,16 @@ export async function loader({context}: LoaderFunctionArgs) {
   ]);
 
   const sections = mapPageSections(sectionsRes);
+  const settings = mapSiteSettings(settingsRes);
 
-  return {
+  return fillContentVars({
     faqs: mapFaqs(faqsRes, 'general'),
-    brandName: mapSiteSettings(settingsRes)?.brandName ?? '',
+    brandName: settings?.brandName ?? '',
     hero: sections['faq.hero'] ?? null,
     // Each page hero falls back to the booking hero's photo until its own
     // `page_section` image is set in Admin.
     heroFallback: sections['booking.hero']?.image ?? null,
-  };
+  }, contentVars(settings));
 }
 
 export default function FaqPage() {

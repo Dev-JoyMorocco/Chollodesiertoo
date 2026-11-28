@@ -1,5 +1,6 @@
 import {useRouteLoaderData} from 'react-router';
 import type {RootLoader} from '~/root';
+import {contentVars} from '~/lib/content-vars';
 
 /**
  * Every visible string in the UI that is not part of a content list.
@@ -76,17 +77,19 @@ type Vars = Record<string, string | number>;
 export function useT() {
   const root = useRouteLoaderData<RootLoader>('root');
   const strings = root?.uiStrings ?? {};
+  // {deposit}, {hours} and {max} come from Site Settings in every text.
+  const base = contentVars(root?.siteSettings);
   return (key: string, fallback: string, vars?: Vars): string =>
-    interpolate(strings[key] || fallback, vars);
+    interpolate(strings[key] || fallback, {...base, ...vars});
 }
 
 /**
  * Non-hook variant, for code that already holds the dictionary (loaders, or
  * components that received it as a prop).
  */
-export function translator(strings: UiStrings | undefined) {
+export function translator(strings: UiStrings | undefined, baseVars?: Vars) {
   return (key: string, fallback: string, vars?: Vars): string =>
-    interpolate(strings?.[key] || fallback, vars);
+    interpolate(strings?.[key] || fallback, {...baseVars, ...vars});
 }
 
 /** Long month names, shared by the journal and anything else printing a date. */
@@ -163,7 +166,7 @@ export function useArticleDateShort() {
 export function metaT(matches: unknown) {
   const list = (matches as Array<{id?: string; data?: unknown}>) ?? [];
   const root = list.find((m) => m?.id === 'root')?.data as
-    | {uiStrings?: UiStrings}
+    | {uiStrings?: UiStrings; siteSettings?: Parameters<typeof contentVars>[0]}
     | undefined;
-  return translator(root?.uiStrings);
+  return translator(root?.uiStrings, contentVars(root?.siteSettings));
 }

@@ -23,6 +23,16 @@ Admin, not in code.
 - No `.env` and no Admin API token locally, so Admin changes (metaobject
   definitions, fields, variants, entries) are done by the user in Shopify Admin.
   Give them exact steps instead of writing a script that cannot run.
+- `scripts/clean-metaobjects.mjs` checks every metaobject and lists problems
+  (report only by default; `--apply`, then `--apply --after-deploy` once the
+  placeholder code is live). The user runs it with an Admin token in `.env`.
+  Keep its lists (`OVERRIDDEN_TEXTS`, `SECTION_KEYS`, `REVIEW_PLACEMENTS`,
+  `ICONS`, unused fields) in sync when the code changes what it reads.
+- Backups: `scripts/backup-metaobjects.mjs` saves every definition and entry
+  to `backups/` (git-ignored); `clean-metaobjects.mjs --apply` does it first
+  and stops if it fails. `scripts/restore-metaobjects.mjs <file> [--apply]`
+  puts back deleted definitions, fields, entries and emptied values, without
+  overwriting anything filled today. Always back up before deleting content.
 - The user commits and pushes themselves. Don't commit unless asked.
 - The user works from screenshots: when two are sent, confirm which one is the
   reference before changing anything.
@@ -38,7 +48,16 @@ Components keep English fallbacks; Shopify values win when set.
 | Brand name, logo, tagline, rating, handles | Content → Metaobjects → **Site Settings** | `mapSiteSettings`, root loader |
 | Value cards (About "Our values", home trust bar) | **Value Prop** (`group`: `about_values` / `trust`) | `mapValueProps` |
 
-- Website Text only loads the first 250 entries.
+- Website Text loads in pages of 250 (`loadUiStrings`, up to 1,000 entries).
+- Numbers live once, in Site Settings: any text can write `{deposit}`
+  (`deposit_percent`), `{hours}` (`free_cancellation_hours`) or `{max}`
+  (`max_group_size`) — `t()` fills them, and the home, booking, about and FAQ
+  loaders run their data through `fillContentVars` (`app/lib/content-vars.ts`),
+  so FAQ answers, Value Props and comparison rows can use them too. Blank
+  settings fall back to 20 / 48 / 17. Don't type these numbers into new texts.
+- A Page Section field beats its Website Text fallback (e.g. `contact.hero`
+  heading over `contact.heading`). Section copy belongs in Page Section; Website
+  Text is for small labels.
 - A hardcoded emoji or label in code is only a fallback. When changing one, tell
   the user to update or clear the matching Website Text entry too, and keep
   `scripts/organize-schema.mjs` (the list of Website Text keys) in sync.
@@ -100,15 +119,26 @@ Components keep English fallbacks; Shopify values win when set.
   (`Africa/Casablanca`). Default departure = tomorrow; today and earlier are
   disabled in the calendar; the "‹" arrow stops at the first bookable month.
   `isBookableIsoDate` re-checks `_arrival_date` in the route action (server side).
-- Travelers: `MIN_TRAVELERS = 1`, `MAX_TRAVELERS = 17`; stepper ends are disabled.
+- Travelers: minimum 1, maximum = Site Settings `max_group_size` (default 17);
+  stepper ends are disabled and the action refuses a tour line above it. Raising
+  it needs a transfer variant covering the bigger group.
+- Camp surcharge = the variant price (route × camp) minus the route's cheapest
+  variant (`mapTourVariantPrices` / `mapCampSurcharges`), so the summary total
+  matches checkout. Camp Tier `price_delta` is only a fallback. `price_value`
+  is display text and may contain `{delta}` (e.g. `+€{delta}`).
 - Airport transfer (`app/lib/booking-transfer.ts`): price is a **total for the
   group**, by travelers count and One way / Return. Each row is a variant of the
   transfer product named with its range and leg, e.g. `1-4 travelers / One way`.
   Current prices: 1–4 €14 / €28, 5–7 €19 / €38, 8–17 €35 / €70 (edit them on
   the variants in Admin). The action checks the transfer variant matches the
   tour line's quantity. The summary shows `Airport transfer €xx` (no "1 x").
-- Cart lines carry `_arrival_date` and `_tour_type` (canonical, for the booking
-  backend) plus localized copies. The tour line is always first.
+- Steps: 1 route, 2 camp, 3 date, 4 travelers, 5 pickup address (required,
+  `booking.pickup_*` texts), 6 extras. The extras texts keep their old keys
+  `booking.step5_title` / `step5_desc`. Inputs use `FIELD_CLASS`
+  (`app/lib/form-styles.ts`), shared with the contact form.
+- Cart lines carry `_arrival_date`, `_tour_type` and `_pickup_address`
+  (canonical, for the booking backend) plus localized copies. The tour line is
+  always first; the action refuses a booking without a pickup address.
 - Tour variant ids come from the store's tour product at runtime
   (`mapTourVariantIds`: options `Route` + `Camp Tier`, e.g. "Classic Loop" +
   "Shared Camp" → `classic-loop-shared`), so each store books its own variants.
@@ -143,11 +173,13 @@ Components keep English fallbacks; Shopify values win when set.
   is not built (no customer accounts).
 - `<html lang>` = the store's default language (`localization` in the site
   settings query → `shopLanguage`).
-- Contact form posts to the `contact.tsx` action, which saves a
-  `contact_message` metaobject (fields `name`, `email`, `message`,
-  `submitted_at`) through the Admin API (`app/lib/admin-query.ts`). Needs
-  `SHOPIFY_ADMIN_ACCESS_TOKEN` (write_metaobjects) in Oxygen and the definition
-  in Admin. Honeypot field `company` filters bots.
+- Contact form posts to the `contact.tsx` action, which saves the message on a
+  Shopify **customer** through the Admin API (`app/lib/admin-query.ts`): found
+  by email or created, message added at the top of the customer note with the
+  date, tag `contact-form`. No marketing consent is set. Not a metaobject (the
+  user doesn't want message storage in metaobjects). Needs
+  `SHOPIFY_ADMIN_ACCESS_TOKEN` (read_customers + write_customers) in Oxygen.
+  Honeypot field `company` filters bots.
 - Accessibility: skip link in `root.tsx` → every page's `<main id="main-content">`;
   global `:focus-visible` ring; video popups use `useModal` (Escape, focus trap,
   scroll lock); Testimonials autoplay pauses on focus and is off under reduced motion.

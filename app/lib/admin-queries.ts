@@ -819,16 +819,59 @@ export function mapRoutePrices(data: unknown): Record<string, number> {
  * Read from the store's own product, so every store books its own variants.
  */
 export function mapTourVariantIds(data: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const {key, variant} of tourVariants(data)) {
+    if (variant?.id) out[key] = variant.id as string;
+  }
+  return out;
+}
+
+/**
+ * The price checkout charges for each route × camp tier, same keys as
+ * mapTourVariantIds. The camp surcharge shown on the booking page is the
+ * difference to the route's cheapest variant, so it always matches checkout
+ * (Camp Tier `price_delta` is only used when the product can't be read).
+ */
+export function mapTourVariantPrices(data: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const {key, variant} of tourVariants(data)) {
+    const amount = parseFloat(variant?.price?.amount ?? '');
+    if (Number.isFinite(amount)) out[key] = amount;
+  }
+  return out;
+}
+
+/**
+ * Each camp tier's surcharge over the cheapest variant of the same route,
+ * keyed by camp handle ("comfort" → 15). When routes disagree, the smallest
+ * one, since the homepage cards are not tied to a route ("from +€15").
+ */
+export function mapCampSurcharges(data: unknown): Record<string, number> {
+  const prices = mapTourVariantPrices(data);
+  const routeMin = mapRoutePrices(data);
+  const out: Record<string, number> = {};
+  for (const {key, route, camp} of tourVariants(data)) {
+    const base = routeMin[route];
+    const price = prices[key];
+    if (base === undefined || price === undefined) continue;
+    const surcharge = Math.round((price - base) * 100) / 100;
+    if (out[camp] === undefined || surcharge < out[camp]) out[camp] = surcharge;
+  }
+  return out;
+}
+
+function tourVariants(data: unknown) {
   const variants: any[] = (data as any)?.product?.variants?.nodes ?? [];
   const slug = (s: string) =>
     s.toLowerCase().replace(/\s+camp$/, '').trim().replace(/\s+/g, '-');
-  const out: Record<string, string> = {};
+  const out: Array<{key: string; route: string; camp: string; variant: any}> = [];
   for (const v of variants) {
     const opt = (name: string) =>
       v?.selectedOptions?.find((o: any) => o.name === name)?.value as string | undefined;
     const route = opt('Route');
     const camp = opt('Camp Tier');
-    if (route && camp && v?.id) out[`${slug(route)}-${slug(camp)}`] = v.id as string;
+    if (!route || !camp) continue;
+    out.push({key: `${slug(route)}-${slug(camp)}`, route: slug(route), camp: slug(camp), variant: v});
   }
   return out;
 }

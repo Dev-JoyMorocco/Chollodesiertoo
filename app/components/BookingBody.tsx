@@ -1,4 +1,5 @@
-import {useMemo, useState} from 'react';
+import {FIELD_CLASS} from '~/lib/form-styles';
+import {useMemo, useRef, useState} from 'react';
 import {useT} from '~/lib/ui-strings';
 import {moroccoTomorrow, toIsoDate} from '~/lib/booking-date';
 import {transferTierFor, type TransferConfig} from '~/lib/booking-transfer';
@@ -284,9 +285,17 @@ function addDays(d: Date, n: number) {
   return copy;
 }
 
-/** Travelers counter bounds — a booking always has at least one person. */
+/**
+ * Travelers counter bounds — a booking always has at least one person. The
+ * maximum is Site Settings › max_group_size (this is its default).
+ */
 const MIN_TRAVELERS = 1;
-const MAX_TRAVELERS = 17;
+const DEFAULT_MAX_TRAVELERS = 17;
+
+/** "+€{delta}" in a camp's price text becomes the real surcharge. */
+function fillDelta(text: string, delta: number) {
+  return text.replace(/\{delta\}/g, String(delta));
+}
 
 function buildMonthCells(
   year: number,
@@ -344,6 +353,10 @@ export interface BookingBodyProps {
   initialRouteId?: string;
   /** Tour variant per `${routeId}-${campId}`, read from the store's product. */
   tourVariantIds?: Record<string, string>;
+  /** Checkout price per `${routeId}-${campId}`; the camp surcharge comes from it. */
+  tourVariantPrices?: Record<string, number>;
+  /** Site Settings › max_group_size. */
+  maxTravelers?: number;
 }
 
 export function BookingBody({
@@ -357,6 +370,8 @@ export function BookingBody({
   initialRouteId,
   tourType = 'Shared',
   tourVariantIds,
+  tourVariantPrices,
+  maxTravelers: MAX_TRAVELERS = DEFAULT_MAX_TRAVELERS,
 }: BookingBodyProps) {
   const t = useT();
   // Day and month names, translated once per render.
@@ -405,6 +420,10 @@ export function BookingBody({
   }));
   // Defaults to a single traveler; the shopper adjusts from there.
   const [travelers, setTravelers] = useState(MIN_TRAVELERS);
+  // Step 5: where the driver collects the group (riad / hotel).
+  const [pickupAddress, setPickupAddress] = useState('');
+  const [pickupInvalid, setPickupInvalid] = useState(false);
+  const pickupRef = useRef<HTMLInputElement>(null);
   const [extraQtys, setExtraQtys] = useState<Record<string, number>>(() =>
     Object.fromEntries(extras.map((e) => [e.id, e.defaultQty ?? 0])),
   );
@@ -420,6 +439,14 @@ export function BookingBody({
 
   const selectedRoute = routes.find((r) => r.id === routeId) ?? routes[0];
   const selectedCamp = camps.find((c) => c.id === campId) ?? camps[0];
+  // The camp surcharge for the selected route: its checkout price minus the
+  // route's base price, so the total always matches checkout. Camp Tier
+  // `price_delta` only covers a product that could not be read.
+  const campDelta = (camp: CampOption) => {
+    const price = tourVariantPrices?.[`${selectedRoute.id}-${camp.id}`];
+    return price === undefined ? camp.delta : Math.round((price - selectedRoute.price) * 100) / 100;
+  };
+  const selectedCampDelta = campDelta(selectedCamp);
 
   // The first day that can be booked: tomorrow in Morocco. Recomputed each
   // render so a page left open past midnight closes the day that just began.
@@ -460,7 +487,7 @@ export function BookingBody({
 
   const total =
     selectedRoute.price * travelers +
-    selectedCamp.delta * travelers +
+    selectedCampDelta * travelers +
     extras.reduce((sum, e) => sum + (extraQtys[e.id] ?? 0) * e.price, 0) +
     (transferEnabled ? transferPrice : 0);
 
@@ -533,6 +560,16 @@ export function BookingBody({
       return;
     }
 
+    const pickup = pickupAddress.trim();
+    if (!pickup) {
+      setPickupInvalid(true);
+      setValidationError(
+        t('booking.pickup_required', 'Please tell us where to pick you up (your riad or hotel).'),
+      );
+      pickupRef.current?.focus();
+      return;
+    }
+
     /**
      * Booking details, attached to every line.
      *
@@ -551,12 +588,11 @@ export function BookingBody({
       {key: '_arrival_date', value: toIsoDate(departDate)},
       {key: t('booking.attr_tour_type', 'Tour type'), value: tourType},
       {key: '_tour_type', value: tourType},
+      {key: t('booking.attr_pickup_address', 'Pickup address'), value: pickup},
+      {key: '_pickup_address', value: pickup},
     ];
-    // NOTE: the contract also requires `_pickup_address` and optionally
-    // `_arrival_time`. Neither is sent, because the booking form has no field
-    // that collects them and adding one changes the customer-facing layout —
-    // that is the store owner's decision, not this code's. See the handover
-    // note; once a field exists, mirror it here the same way.
+    // NOTE: the contract also allows an optional `_arrival_time`; the form
+    // does not collect it yet. Mirror it here the same way if a field is added.
 
     // Every line carries them: the backend turns each line item into its own
     // internal order and parses the booking details from that line alone.
@@ -696,9 +732,9 @@ export function BookingBody({
                           {c.priceLabel}
                         </p>
                         <p
-                          className={`font-display ${/\d/.test(c.priceValue) ? 'text-price' : 'text-base'} ${selected ? 'text-white' : 'text-forest'}`}
+                          className={`font-display ${/\d|\{delta\}/.test(c.priceValue) ? 'text-price' : 'text-base'} ${selected ? 'text-white' : 'text-forest'}`}
                         >
-                          {c.priceValue}
+                          {fillDelta(c.priceValue, campDelta(c))}
                         </p>
                       </div>
                       <div
@@ -792,7 +828,7 @@ export function BookingBody({
               title={t('booking.step4_title', 'How many travelers?')}
               description={t(
                 'booking.step4_desc',
-                'Solo? Couple? Whole crew? Up to 17.',
+                'Solo? Couple? Whole crew? Up to {max}.',
               )}
             >
               <div className="flex items-center gap-5">
@@ -820,9 +856,51 @@ export function BookingBody({
               </div>
             </Step>
 
-            {/* Step 5 — Extras */}
+            {/* Step 5 — Pickup address */}
             <Step
               number={5}
+              title={t('booking.pickup_title', 'Where should we pick you up?')}
+              description={t(
+                'booking.pickup_desc',
+                'Your riad or hotel in Marrakech. We confirm the exact meeting point on WhatsApp.',
+              )}
+            >
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="booking-pickup" className="text-label font-bold text-dark">
+                  {t('booking.pickup_label', 'Pickup address')}
+                </label>
+                <input
+                  ref={pickupRef}
+                  id="booking-pickup"
+                  name="pickup_address"
+                  type="text"
+                  autoComplete="street-address"
+                  required
+                  maxLength={200}
+                  value={pickupAddress}
+                  onChange={(e) => {
+                    setPickupAddress(e.target.value);
+                    if (pickupInvalid && e.target.value.trim()) {
+                      setPickupInvalid(false);
+                      setValidationError(null);
+                    }
+                  }}
+                  placeholder={t('booking.pickup_placeholder', 'e.g. Riad Kniza, Derb l\u2019Hotel, Medina')}
+                  aria-invalid={pickupInvalid || undefined}
+                  aria-describedby={pickupInvalid ? 'booking-pickup-error' : undefined}
+                  className={`w-full ${FIELD_CLASS}`}
+                />
+                {pickupInvalid && (
+                  <p id="booking-pickup-error" className="text-label text-error">
+                    {t('booking.pickup_required', 'Please tell us where to pick you up (your riad or hotel).')}
+                  </p>
+                )}
+              </div>
+            </Step>
+
+            {/* Step 6 — Extras */}
+            <Step
+              number={6}
               title={t('booking.step5_title', 'Make your adventure more fun.')}
               description={t(
                 'booking.step5_desc',
@@ -974,20 +1052,20 @@ export function BookingBody({
                   {t('booking.summary_camp', 'Where You\u2019ll Sleep')}
                 </p>
                 <p className="text-price font-display text-forest">
-                  {selectedCamp.delta === 0
+                  {selectedCampDelta === 0
                     ? t('booking.included', 'Included')
-                    : `${travelers} x €${selectedCamp.delta}`}
+                    : `${travelers} x €${selectedCampDelta}`}
                 </p>
               </div>
               <SummaryTicket
                 image={selectedCamp.image}
                 imageAlt={selectedCamp.imageAlt}
                 eyebrow={
-                  selectedCamp.delta === 0
+                  selectedCampDelta === 0
                     ? t('booking.in_price', 'In price')
                     : t('booking.per_person_short', 'Per person')
                 }
-                price={selectedCamp.priceValue}
+                price={fillDelta(selectedCamp.priceValue, selectedCampDelta)}
                 label={selectedCamp.name}
               />
 
@@ -1117,11 +1195,11 @@ export function BookingBody({
               <ul role="list" className="mt-8 flex flex-col gap-2.5">
                 <li className="flex items-center gap-2.5 text-label text-dark">
                   <CheckIcon className="text-primary" />{' '}
-                  {t('booking.trust_1', 'Free cancellation up to 48h before')}
+                  {t('booking.trust_1', 'Free cancellation up to {hours}h before')}
                 </li>
                 <li className="flex items-center gap-2.5 text-label text-dark">
                   <StarIcon className="text-primary" />{' '}
-                  {t('booking.trust_2', 'Book your spot with 20%')}
+                  {t('booking.trust_2', 'Book your spot with {deposit}%')}
                 </li>
                 <li className="flex items-center gap-2.5 text-label text-dark">
                   <HeartIcon className="text-primary" />{' '}

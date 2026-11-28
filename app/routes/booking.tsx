@@ -1,6 +1,7 @@
 import {metaT} from '~/lib/ui-strings';
 import {isBookableIsoDate} from '~/lib/booking-date';
 import {transferTierFor} from '~/lib/booking-transfer';
+import {contentVars, fillContentVars} from '~/lib/content-vars';
 import {data, redirect, useLoaderData} from 'react-router';
 import type {
   ActionFunctionArgs,
@@ -31,6 +32,7 @@ import {
   mapPriceIncludes,
   mapRoutePrices,
   mapTourVariantIds,
+  mapTourVariantPrices,
   mapPageSections,
   mapBookingExtras,
   mapBookingTransfer,
@@ -55,7 +57,7 @@ export const meta: MetaFunction = ({matches}) => {
       name: 'description',
       content: t(
         'meta.booking.description',
-        'Book your 3-day Sahara desert tour from €85. Reserve with just 20% deposit. Free cancellation up to 48 hours before departure.',
+        'Book your 3-day Sahara desert tour from €85. Reserve with just {deposit}% deposit. Free cancellation up to {hours} hours before departure.',
       ),
     },
   ];
@@ -115,7 +117,9 @@ export async function loader({context, request}: LoaderFunctionArgs) {
     (a, b) => a.price - b.price,
   );
 
-  return {
+  const vars = contentVars(settings);
+
+  return fillContentVars({
     requestedRoute,
     routes:       routes.every((r) => r.price > 0) ? routes : [],
     camps:        mapToBookingCamps(campsRes),
@@ -129,9 +133,13 @@ export async function loader({context, request}: LoaderFunctionArgs) {
     transfer:     mapBookingTransfer(transferRes),
     // This store's tour variants, so checkout never uses another store's ids.
     tourVariantIds: mapTourVariantIds(productRes),
+    // What checkout charges per route × camp, so the summary total matches it.
+    tourVariantPrices: mapTourVariantPrices(productRes),
+    // Site Settings › max_group_size: the travelers stepper stops here.
+    maxTravelers: vars.max,
     // Sent with every cart line as `_tour_type` for the booking backend.
     tourType:     resolveTourType(productRes, settings?.tourType),
-  };
+  }, vars);
 }
 
 /**
@@ -142,10 +150,8 @@ export async function loader({context, request}: LoaderFunctionArgs) {
 async function checkTransferLine(
   storefront: ActionFunctionArgs['context']['storefront'],
   lines: Array<{merchandiseId: string; quantity: number}>,
+  settings: ReturnType<typeof mapSiteSettings>,
 ): Promise<string | null> {
-  const settings = mapSiteSettings(
-    await storefront.query(SF_SITE_SETTINGS_QUERY).catch(() => null),
-  );
   const handle = settings?.transferProductHandle || TRANSFER_PRODUCT_FALLBACK;
   const transfer = mapBookingTransfer(
     await storefront
@@ -179,6 +185,8 @@ type LineAttribute = {key: string; value: string};
 /** Caps a single attribute so a crafted payload can't push an unbounded string. */
 const MAX_ATTRIBUTE_VALUE = 500;
 const MAX_ATTRIBUTES_PER_LINE = 12;
+/** Sanity cap for any line; the tour line is checked against max_group_size. */
+const MAX_LINE_QUANTITY = 100;
 
 function isAttribute(a: unknown): a is LineAttribute {
   if (typeof a !== 'object' || a === null) return false;
@@ -203,7 +211,7 @@ function isCartLine(
     typeof quantity !== 'number' ||
     !Number.isInteger(quantity) ||
     quantity <= 0 ||
-    quantity > 17
+    quantity > MAX_LINE_QUANTITY
   ) {
     return false;
   }
@@ -255,10 +263,31 @@ export async function action({request, context}: ActionFunctionArgs) {
     );
   }
 
+  // The booking backend needs a pickup address; the form requires one, but
+  // the request can be replayed by hand.
+  const pickup = parsed[0].attributes?.find((a) => a.key === '_pickup_address')?.value ?? '';
+  if (!pickup.trim()) {
+    return data(
+      {error: 'Please tell us where to pick you up (your riad or hotel).'},
+      {status: 400},
+    );
+  }
+
   // The transfer is priced per group, and checkout charges whichever variant
   // was sent, so check it is the one for this many travelers. The tour line
   // comes first and its quantity is the travelers count.
-  const transferError = await checkTransferLine(storefront, parsed);
+  const settings = mapSiteSettings(
+    await storefront.query(SF_SITE_SETTINGS_QUERY).catch(() => null),
+  );
+  const {max} = contentVars(settings);
+  if (parsed[0].quantity > max) {
+    return data(
+      {error: `Groups are up to ${max} travelers. For a bigger group, WhatsApp us.`},
+      {status: 400},
+    );
+  }
+
+  const transferError = await checkTransferLine(storefront, parsed, settings);
   if (transferError) {
     return data({error: transferError}, {status: 400});
   }
@@ -337,6 +366,8 @@ export default function BookPage() {
     transfer,
     tourType,
     tourVariantIds,
+    tourVariantPrices,
+    maxTravelers,
   } = useLoaderData<typeof loader>();
 
   return (
@@ -360,6 +391,8 @@ export default function BookPage() {
           transfer={transfer ?? undefined}
           tourType={tourType}
           tourVariantIds={tourVariantIds}
+          tourVariantPrices={tourVariantPrices}
+          maxTravelers={maxTravelers}
         />
         <Testimonials reviews={reviews.length ? reviews : undefined} />
       </main>

@@ -1,3 +1,4 @@
+import {contentVars, fillContentVars} from '~/lib/content-vars';
 import {metaT} from '~/lib/ui-strings';
 import {useLoaderData} from 'react-router';
 import type {LoaderFunctionArgs, MetaFunction} from 'react-router';
@@ -32,6 +33,7 @@ import {
   SF_TOUR_PRODUCT_QUERY,
   SF_PAGE_SECTIONS_QUERY,
   mapRoutePrices,
+  mapCampSurcharges,
   mapPageSections,
   mapFaqs,
   mapReviews,
@@ -114,12 +116,18 @@ export async function loader({context}: LoaderFunctionArgs) {
   const routes = mapToTourRoutes(routesRes, routePrices);
   const journeyDays = mapJourneyDays(journeyRes, journeyHandle);
   const sections = mapPageSections(sectionsRes);
+  // "+€{delta}" in a camp's price text = its surcharge on the tour product.
+  const surcharges = mapCampSurcharges(productRes);
+  const camps = mapToCampTiers(campsRes).map((c) => ({
+    ...c,
+    priceValue: c.priceValue.replace(/\{delta\}/g, String(surcharges[c.id] ?? c.delta)),
+  }));
 
-  return {
+  return fillContentVars({
     // Route prices come from the cheapest variant per Route option. If that
     // lookup fails the mapper falls back to 0, so don't advertise "€0" routes.
     routes:  routes.every((r) => r.price !== '€0') ? routes : [],
-    camps:   mapToCampTiers(campsRes),
+    camps,
     faqs:    mapFaqs(faqsRes, 'general'),
     // Filtered by placement, not "every review" — otherwise the day-specific
     // journey quotes and the camp/included ones leak into the general carousel,
@@ -146,7 +154,7 @@ export async function loader({context}: LoaderFunctionArgs) {
     includedReview:  mapReviews(reviewsRes, 'included')[0] ?? null,
     settings,
     sections,
-  };
+  }, contentVars(settings));
 }
 
 export default function Homepage() {

@@ -1,3 +1,4 @@
+import {contentVars, fillContentVars} from '~/lib/content-vars';
 import {useLoaderData} from 'react-router';
 import type {LoaderFunctionArgs, MetaFunction} from 'react-router';
 import {SiteNavbar} from '~/components/SiteNavbar';
@@ -51,7 +52,7 @@ export async function loader({context}: LoaderFunctionArgs) {
 
   const settings = mapSiteSettings(settingsRes);
 
-  return {
+  return fillContentVars({
     values: mapValueProps(valuePropsRes, 'about_values').map((v) => ({
       ...v,
       icon: toAboutIcon(v.icon),
@@ -70,7 +71,7 @@ export async function loader({context}: LoaderFunctionArgs) {
     valuesCopy: sections['about.values'] ?? null,
     ratingLabel: settings?.ratingCountLabel ?? '',
     ratingValue: settings?.ratingValue ?? '',
-  };
+  }, contentVars(settings));
 }
 
 export default function AboutPage() {

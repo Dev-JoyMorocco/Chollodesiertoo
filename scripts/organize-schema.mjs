@@ -162,7 +162,7 @@ const SR_NOTE = 'Read aloud to screen readers, not visible on the page';
 const STRINGS = {
   // ── Header & footer ──
   'nav.book_now':            ['Book Now', 'Header — Book button', HEADER, 'Top-right button, every page'],
-  'footer.deposit_line':     ['Book your spot with 20%.', 'Footer — Deposit line 1', HEADER, 'Footer, above the big button'],
+  'footer.deposit_line':     ['Book your spot with {deposit}%.', 'Footer — Deposit line 1', HEADER, 'Footer, above the big button'],
   'footer.deposit_line_2':   ['Pay the rest on the day of the excursion.', 'Footer — Deposit line 2', HEADER, 'Footer, above the big button'],
   'footer.check_1':          ['Secure payment', 'Footer — Badge 1', HEADER, 'Footer trust badges'],
   'footer.check_2':          ['Free cancellation', 'Footer — Badge 2', HEADER, 'Footer trust badges'],
@@ -199,11 +199,6 @@ const STRINGS = {
   'routes.days_unit':        ['Days', 'Routes — "Days" after the number', ROUTES, 'Route card photo. The number comes from the Tour Route.'],
 
   // ── Homepage — included & comparison ──
-  'about.values_eyebrow':    ['Our Values', 'About — Values eyebrow', ABOUT, 'Page Section about.values wins if set'],
-  'about.values_heading':    ['Four things we believe in.', 'About — Values heading', ABOUT, 'Page Section about.values wins if set'],
-  'about.network_eyebrow':   ['Who we work with', 'About — Partner list eyebrow', ABOUT, 'Page Section about.network wins if set'],
-  'about.network_heading':   ['A network built on trust.', 'About — Partner list heading', ABOUT, 'Page Section about.network wins if set'],
-  'about.network_subtext':   ['Every partner we work with was chosen for quality, authenticity, and their deep roots in Moroccan culture.', 'About — Partner list intro', ABOUT, 'Page Section about.network wins if set'],
 
   // ── Homepage — camps ──
   'camps.best_for':          ['Best for', 'Camps — "Best for" label', CAMPS, 'Camp tier card'],
@@ -222,13 +217,8 @@ const STRINGS = {
   'faq.still_questions':     ['Still have questions?', 'FAQ — Closing line', FAQ, 'Bottom of the FAQ section'],
   'faq.chat_whatsapp':       ['Chat on WhatsApp', 'FAQ — WhatsApp button', FAQ, 'Bottom of the FAQ section'],
   'faq.whatsapp_note':       ['WhatsApp us — we usually answer within an hour.', 'FAQ — WhatsApp note', FAQ, 'Above the WhatsApp button'],
-  'faq.hero_heading':        ['Everything you asked.', 'FAQ — Hero heading', FAQ, 'Page Section faq.hero wins if set'],
-  'faq.hero_subtext':        ['The questions travelers send us most, answered in plain words.', 'FAQ — Hero subtext', FAQ, 'Page Section faq.hero wins if set'],
 
   // ── Reviews page ──
-  'reviews.heading':         ['What travelers are saying', 'Reviews page — Heading', REVIEWS, 'Page Section reviews.index wins if set'],
-  'reviews.hero_heading':    ['Straight from the camp.', 'Reviews — Hero heading', REVIEWS, 'Page Section reviews.hero wins if set'],
-  'reviews.hero_subtext':    ['Unfiltered words from people who actually made the trip.', 'Reviews — Hero subtext', REVIEWS, 'Page Section reviews.hero wins if set'],
 
   // ── Booking page — steps ──
   'booking.step1_title':     ['Choose your route.', 'Step 1 — Title', BOOKING, 'Booking form, step 1'],
@@ -239,12 +229,16 @@ const STRINGS = {
   'booking.step3_desc':      ['When do you want to leave?', 'Step 3 — Description', BOOKING, 'Booking form, step 3'],
   'booking.step4_title':     ['How many travelers?', 'Step 4 — Title', BOOKING, 'Booking form, step 4'],
   'booking.travelers_required':['Please choose how many travelers are coming.', 'Step 4 — Error', BOOKING, 'Shown if they reserve with 0 travelers'],
-  'booking.step4_desc':      ['Solo? Couple? Whole crew? Up to 17.', 'Step 4 — Description', BOOKING, 'Booking form, step 4'],
-  'booking.step5_title':     ['Make your adventure more fun.', 'Step 5 — Title', BOOKING, 'Booking form, step 5 (extras)'],
-  'booking.step5_desc':      ['Optional activities to make your journey more enjoyable.', 'Step 5 — Description', BOOKING, 'Booking form, step 5 (extras)'],
+  'booking.step4_desc':      ['Solo? Couple? Whole crew? Up to {max}.', 'Step 4 — Description', BOOKING, 'Booking form, step 4'],
+  'booking.pickup_title':    ['Where should we pick you up?', 'Step 5 — Pickup title', BOOKING, 'Booking form, pickup address step'],
+  'booking.pickup_desc':     ['Your riad or hotel in Marrakech. We confirm the exact meeting point on WhatsApp.', 'Step 5 — Pickup description', BOOKING, 'Booking form, pickup address step'],
+  'booking.pickup_label':    ['Pickup address', 'Step 5 — Pickup field label', BOOKING, 'Above the pickup address box'],
+  'booking.pickup_placeholder':['e.g. Riad Kniza, Derb l\u2019Hotel, Medina', 'Step 5 — Pickup example', BOOKING, 'Grey example text inside the box'],
+  'booking.pickup_required': ['Please tell us where to pick you up (your riad or hotel).', 'Step 5 — Pickup error', BOOKING, 'Shown if they reserve without an address'],
+  'booking.attr_pickup_address':['Pickup address', 'Order — Pickup address name', BOOKING, 'Name of the pickup line in the order and confirmation email'],
+  'booking.step5_title':     ['Make your adventure more fun.', 'Step 6 — Title', BOOKING, 'Booking form, step 6 (extras)'],
+  'booking.step5_desc':      ['Optional activities to make your journey more enjoyable.', 'Step 6 — Description', BOOKING, 'Booking form, step 6 (extras)'],
   'booking.per_person':      ['Per Person', 'Route card — Price label', BOOKING, 'Booking form, step 1 route cards'],
-  'booking.hero_heading':    ['Book your adventure.', 'Booking — Hero heading', BOOKING, 'Page Section booking.hero wins if set'],
-  'booking.hero_subtext':    ["Five quick choices, and you're going. We'll handle the rest.", 'Booking — Hero subtext', BOOKING, 'Page Section booking.hero wins if set'],
   'booking.quad_label':      ['{variant} Quad', 'Extras — Quad name', BOOKING, '{variant} is the product variant ("Individual" / "Double") — keep it'],
 
   // ── Order details sent to the booking system ──
@@ -281,8 +275,9 @@ const STRINGS = {
   'booking.total_price':     ['Total price', 'Summary — Total label', BOOKING, 'On the reserve button'],
   'booking.reserve_cta':     ['Reserve your spot', 'Summary — Reserve button', BOOKING, 'Starts checkout'],
   'booking.reserving':       ['Reserving…', 'Summary — Reserve button (busy)', BOOKING, 'While checkout is loading'],
-  'booking.trust_1':         ['Free cancellation up to 48h before', 'Summary — Badge 1', BOOKING, 'Under the reserve button'],
-  'booking.trust_2':         ['Book your spot with 20%', 'Summary — Badge 2', BOOKING, 'Under the reserve button'],
+  'booking.trust_1':         ['Free cancellation up to {hours}h before', 'Summary — Badge 1', BOOKING, 'Under the reserve button'],
+  'booking.date_past':       ['That date has passed. Please pick a date from tomorrow onwards.', 'Calendar — Past date error', BOOKING, 'Shown if a past date is picked'],
+  'booking.trust_2':         ['Book your spot with {deposit}%', 'Summary — Badge 2', BOOKING, 'Under the reserve button'],
   'booking.trust_3':         ['Clear pricing, no surprise surcharges', 'Summary — Badge 3', BOOKING, 'Under the reserve button'],
 
   // ── Booking page — WhatsApp and lower sections ──
@@ -295,24 +290,13 @@ const STRINGS = {
   'booking.faq_heading':     ['Questions about booking?', 'FAQ — Heading', BOOKING, 'Bottom of the booking page'],
 
   // ── About page ──
-  'about.hero_cta':          ['Book Your Adventure', 'About — Hero button', ABOUT, 'Top of the About page, links to the booking page'],
   'about.stat_travelers':    ['Travelers hosted', 'About — Statistic 1 caption', ABOUT, 'Under the values cards'],
-  'about.stat_rating':       ['Trusted by 3k people', 'About — Statistic 2 caption', ABOUT, 'Falls back to the Site Settings rating label'],
   'about.stat_agency':       ['Local agency', 'About — Statistic 3 caption', ABOUT, 'Under the values cards'],
   'about.supports_emoji':    ['\u{270C}\u{1F3FB}\u{1F60D}', 'About — Supports emoji', ABOUT, 'Decorative, under the "Who your booking supports" statement.'],
   'about.partners_emoji':    ['\u{1F601}\u{1F44D}\u{1F3FB}', 'About — Partners emoji', ABOUT, 'Decorative, under the partners statement.'],
 
   // ── Journal (blog) ──
-  'blog.heading':            ['Notes from the desert.', 'Journal — Heading', BLOG, 'Page Section blog.index wins if set'],
-  'blog.hero_subtext':       ['Field notes, routes and small lessons from the Sahara.', 'Journal — Hero subtext', BLOG, 'Page Section blog.index subheading wins if set'],
   'blog.empty_title':        ['Nothing published yet.', 'Journal — Empty heading', BLOG, 'Shown when no posts are published'],
-  'blog.empty_body':         ['We’re writing up route notes and traveler stories. Check back soon, or get in touch if there’s something you’d like us to cover.', 'Journal — Empty text', BLOG, 'Shown when no posts are published'],
-  'blog.empty_cta':          ['Get in touch', 'Journal — Empty link', BLOG, 'Links to the contact page'],
-  'post.back_to_journal':    ['Journal', 'Post — Back link', BLOG, 'Top of a post, links back to the listing'],
-  'post.recent_eyebrow':     ['Recent Stories', 'Post — Recent stories eyebrow', BLOG, 'Page Section blog.post wins if set'],
-  'post.recent_heading':     ['From the Sahara', 'Post — Recent stories heading', BLOG, 'Page Section blog.post wins if set'],
-  'post.recent_subtitle':    ['Guides, tips, and tales from the Sahara written by people who actually live here.', 'Post — Recent stories intro', BLOG, 'Page Section blog.post wins if set'],
-  'post.see_all':            ['See All Stories', 'Post — See all button', BLOG, 'Bottom of every post, links to the journal'],
   'aria.post.recent':        ['Recent stories', 'Post — Recent stories section', SR, SR_NOTE],
   'blog.date_format':        ['{day} {month} {year}', 'Journal — Date format', BLOG, 'Reorder for your language. Keep {day}, {month} and {year}. The month name comes from group 17.'],
   'blog.date_short':         ['{month} {day}, {year}', 'Journal — Short date format', BLOG, 'The compact date on cards. Keep {day}, {month} and {year}.'],
@@ -324,22 +308,13 @@ const STRINGS = {
   'aria.blog.filter':        ['Filter stories', 'Journal — Category filter', SR, SR_NOTE],
 
   // ── Contact page ──
-  'contact.heading':         ['Get in touch.', 'Contact — Heading', CONTACT, 'Hero heading. Page Section contact.hero wins if set'],
-  'contact.hero_subtext':    ['Questions before you book? We answer every message — usually within the hour.', 'Contact — Hero subtext', CONTACT, 'Page Section contact.hero wins if set'],
-  'contact.whatsapp_heading':['Chat with us', 'Contact — WhatsApp heading', CONTACT, 'First card'],
-  'contact.whatsapp_body':   ['WhatsApp us if you’d rather talk first — we usually answer within an hour.', 'Contact — WhatsApp text', CONTACT, 'First card'],
-  'contact.whatsapp_cta':    ['Chat on WhatsApp', 'Contact — WhatsApp button', CONTACT, 'First card'],
   'contact.whatsapp_missing':['Our WhatsApp number isn’t published yet.', 'Contact — WhatsApp missing', CONTACT, 'Shown when Site Settings has no WhatsApp link'],
-  'contact.social_heading':  ['Find us', 'Contact — Social heading', CONTACT, 'Second card'],
   'contact.social_tag':      ['Tag', 'Contact — Before the handle', CONTACT, 'Reads "Tag @handle"'],
   'contact.social_missing':  ['Our social links aren’t published yet.', 'Contact — Social missing', CONTACT, 'Shown when Site Settings has no social links'],
   'contact.social_link_missing':['(link not available)', 'Contact — Dead social icon', CONTACT, SR_NOTE],
-  'contact.form_heading':    ['Send a message', 'Contact — Form heading', CONTACT, 'Message form'],
-  'contact.form_body':       ['Prefer email? Use the form — or message us on WhatsApp for a faster reply.', 'Contact — Form intro', CONTACT, 'Message form'],
   'contact.field_name':      ['Name', 'Contact — Name field', CONTACT, 'Message form'],
   'contact.field_email':     ['Email', 'Contact — Email field', CONTACT, 'Message form'],
   'contact.field_message':   ['Message', 'Contact — Message field', CONTACT, 'Message form'],
-  'contact.form_cta':        ['Send message', 'Contact — Form button', CONTACT, 'Message form'],
   'contact.form_sending':    ['Sending…', 'Contact — Button while sending', CONTACT, 'Message form'],
   'contact.form_sent_heading':['Message sent.', 'Contact — Sent heading', CONTACT, 'Replaces the form after sending'],
   'contact.form_sent_body':  ['Thank you — we’ll reply by email as soon as we can.', 'Contact — Sent text', CONTACT, 'Replaces the form after sending'],
@@ -356,7 +331,7 @@ const STRINGS = {
   'meta.home.title':         ['Budget Desert Tour — 3-Day Marrakech to Sahara from €85', 'Homepage — Title', SEO, 'Browser tab and Google result'],
   'meta.home.description':   ['3-day small group desert tour from Marrakech to the Sahara. Real Berber camp, camel trek, fair price from €85.', 'Homepage — Description', SEO, 'The grey text under the Google result'],
   'meta.booking.title':      ['Book Your Desert Tour — Budget Desert Tour', 'Booking — Title', SEO, 'Browser tab and Google result'],
-  'meta.booking.description':['Book your 3-day Sahara desert tour from €85. Reserve with just 20% deposit. Free cancellation up to 48 hours before departure.', 'Booking — Description', SEO, 'The grey text under the Google result'],
+  'meta.booking.description':['Book your 3-day Sahara desert tour from €85. Reserve with just {deposit}% deposit. Free cancellation up to {hours} hours before departure.', 'Booking — Description', SEO, 'The grey text under the Google result'],
   'meta.about.title':        ['About Us — Chollodesierto', 'About — Title', SEO, 'Browser tab and Google result'],
   'meta.about.description':  ["Learn how Chollodesierto was born from a bad tour into one of Morocco's most trusted budget desert experiences.", 'About — Description', SEO, 'The grey text under the Google result'],
   'meta.reviews.title':      ['Traveler Reviews — Budget Desert Tour', 'Reviews — Title', SEO, 'Browser tab and Google result'],
@@ -396,6 +371,7 @@ const STRINGS = {
   'aria.faq.section':        ['Frequently asked questions', 'FAQ — Section', SR, SR_NOTE],
   'aria.faq.emoji':          ['Thinking face', 'FAQ — Thinking emoji', SR, SR_NOTE],
   'aria.about.hero':         ['About us', 'About — Hero section', SR, SR_NOTE],
+  'aria.about.flag':         ['Morocco', 'About — Flag next to the founder', SR, SR_NOTE],
   'aria.about.story':        ['Our story', 'About — Story section', SR, SR_NOTE],
   'aria.about.partners':     ['Our partners', 'About — Partners section', SR, SR_NOTE],
   'aria.about.values':       ['Our values', 'About — Values section', SR, SR_NOTE],

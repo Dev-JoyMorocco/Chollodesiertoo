@@ -121,7 +121,7 @@ export function SiteFooter({
           </h2>
 
           <p className="mt-4 md:mt-5 text-sand text-base">
-            {t('footer.deposit_line', 'Book your spot with 20%.')}
+            {t('footer.deposit_line', 'Book your spot with {deposit}%.')}
             <br />
             {t('footer.deposit_line_2', 'Pay the rest on the day of the excursion.')}
           </p>
